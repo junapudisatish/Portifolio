@@ -1695,6 +1695,19 @@
       color: var(--accent-emerald);
     }
 
+    .form-feedback.error {
+      display: block;
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid #f87171;
+      color: #fca5a5;
+    }
+
+    .form-feedback a {
+      color: var(--accent-cyan);
+      font-weight: 600;
+      text-decoration: underline;
+    }
+
     /* Footer */
     .footer {
       padding: 60px 0 30px;
@@ -2892,22 +2905,22 @@
             <form id="direct-contact-form" onsubmit="handleContactSubmit(event)">
               <div class="form-group">
                 <label class="form-label" for="sender-name">Your Full Name / Recruiter</label>
-                <input type="text" id="sender-name" class="form-control" placeholder="e.g. Alex Morgan (Technical Recruiter)" required>
+                <input type="text" id="sender-name" name="name" class="form-control" placeholder="e.g. Alex Morgan (Technical Recruiter)" required>
               </div>
 
               <div class="form-group">
                 <label class="form-label" for="sender-email">Your Work Email</label>
-                <input type="email" id="sender-email" class="form-control" placeholder="e.g. alex.recruiter@company.com" required>
+                <input type="email" id="sender-email" name="email" class="form-control" placeholder="e.g. alex.recruiter@company.com" required>
               </div>
 
               <div class="form-group">
                 <label class="form-label" for="sender-subject">Subject / Opportunity</label>
-                <input type="text" id="sender-subject" class="form-control" placeholder="e.g. Software Engineer Role / Interview Invitation" required>
+                <input type="text" id="sender-subject" name="subject" class="form-control" placeholder="e.g. Software Engineer Role / Interview Invitation" required>
               </div>
 
               <div class="form-group">
                 <label class="form-label" for="sender-message">Message Details</label>
-                <textarea id="sender-message" class="form-control" rows="4" placeholder="Hello Satish, we reviewed your profile and resume and would love to connect regarding..." required></textarea>
+                <textarea id="sender-message" name="message" class="form-control" rows="4" placeholder="Hello Satish, we reviewed your portfolio and would love to connect regarding..." required></textarea>
               </div>
 
               <button type="submit" class="btn btn-primary" style="width: 100%;" id="form-submit-btn">
@@ -3635,27 +3648,54 @@ Available Terminal Commands:
     }
 
     /* ==========================================================================
-       14. WORKING CONTACT FORM WITH CONFETTI CELEBRATION
+       14. WORKING CONTACT FORM (FormSubmit Email Delivery + Mailto Fallback)
        ========================================================================== */
-    function handleContactSubmit(e) {
+    async function handleContactSubmit(e) {
       e.preventDefault();
-      const name = document.getElementById('sender-name').value;
-      const email = document.getElementById('sender-email').value;
-      const subject = document.getElementById('sender-subject').value;
-      const message = document.getElementById('sender-message').value;
+      const name = document.getElementById('sender-name').value.trim();
+      const email = document.getElementById('sender-email').value.trim();
+      const subject = document.getElementById('sender-subject').value.trim();
+      const message = document.getElementById('sender-message').value.trim();
       const feedback = document.getElementById('form-status');
       const submitBtn = document.getElementById('form-submit-btn');
+
+      feedback.className = 'form-feedback';
+      feedback.textContent = '';
 
       submitBtn.disabled = true;
       submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Transmitting Message...';
 
-      setTimeout(() => {
-        submitBtn.disabled = false;
+      try {
+        const res = await fetch('https://formsubmit.co/ajax/satishjonapudi09@gmail.com', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            name,
+            email,
+            _replyto: email,
+            _subject: `[Portfolio] ${subject}`,
+            subject,
+            message,
+            _template: 'table'
+          })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || (data.success !== 'true' && data.success !== true)) {
+          throw new Error(data.message || 'Email service returned an error.');
+        }
+
         submitBtn.innerHTML = '<i class="fa-solid fa-check"></i> Message Sent Successfully!';
         feedback.className = 'form-feedback success';
-        feedback.innerHTML = `✓ Thank you, <strong>${name}</strong>! Your transmission has been queued for Junapudi Satish at <em>satishjonapudi09@gmail.com</em>.`;
+        feedback.textContent = '';
+        feedback.append('✓ Thank you, ');
+        const strongName = document.createElement('strong');
+        strongName.textContent = name;
+        feedback.append(strongName, '! Your transmission has been sent to Junapudi Satish (satishjonapudi09@gmail.com).');
 
-        // Grand confetti celebration
         if (window.confetti) {
           confetti({
             particleCount: 120,
@@ -3667,12 +3707,26 @@ Available Terminal Commands:
         playTone(587, 'sine', 0.1, 0.1);
         setTimeout(() => playTone(880, 'sine', 0.2, 0.1), 120);
 
-        // Reset form after delay
+        document.getElementById('direct-contact-form').reset();
         setTimeout(() => {
-          document.getElementById('direct-contact-form').reset();
+          submitBtn.disabled = false;
           submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send Transmission';
         }, 4500);
-      }, 900);
+      } catch (err) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send Transmission';
+
+        const mailtoBody = `Name: ${name}\nEmail: ${email}\n\n${message}`;
+        const mailtoHref = `mailto:satishjonapudi09@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailtoBody)}`;
+
+        feedback.className = 'form-feedback error';
+        feedback.textContent = '';
+        feedback.append('Could not transmit directly right now. ');
+        const mailLink = document.createElement('a');
+        mailLink.href = mailtoHref;
+        mailLink.textContent = 'Click here to send via your email app';
+        feedback.append(mailLink, '.');
+      }
     }
 
     /* ==========================================================================
