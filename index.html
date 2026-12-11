@@ -434,29 +434,9 @@
     }
 
     .nav-actions {
-      display: flex;
+      display: none;
       align-items: center;
       gap: 12px;
-    }
-
-    .audio-toggle-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: var(--radius-md);
-      border: 1px solid rgba(226, 232, 240, 0.14);
-      background: rgba(226, 232, 240, 0.04);
-      color: var(--accent-cyan);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: all 0.25s;
-    }
-
-    .audio-toggle-btn:hover {
-      background: rgba(125, 211, 252, 0.15);
-      border-color: var(--accent-cyan);
-      transform: scale(1.06);
     }
 
     .mobile-menu-btn {
@@ -1914,8 +1894,11 @@
     }
 
     @media (max-width: 768px) {
-      .nav-links, .nav-actions .btn {
+      .nav-links {
         display: none;
+      }
+      .nav-actions {
+        display: flex;
       }
       .mobile-menu-btn {
         display: block;
@@ -1982,15 +1965,6 @@
       </ul>
 
       <div class="nav-actions">
-        <!-- Audio Synthesizer FX Toggle -->
-        <button class="audio-toggle-btn" id="audio-toggle" title="Toggle Futuristic UI Sound FX" aria-label="Toggle Sound">
-          <i class="fa-solid fa-volume-xmark" id="audio-icon"></i>
-        </button>
-
-        <a href="Satish-resume.pdf" download class="btn btn-secondary btn-sm" id="nav-resume-btn">
-          <i class="fa-solid fa-file-arrow-down"></i> Resume
-        </a>
-
         <button class="mobile-menu-btn" id="mobile-menu-open" aria-label="Open Navigation">
           <i class="fa-solid fa-bars-staggered"></i>
         </button>
@@ -2012,11 +1986,6 @@
       <li><a href="#terminal" class="mobile-link">Terminal</a></li>
       <li><a href="#contact" class="mobile-link">Contact</a></li>
     </ul>
-    <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
-      <a href="Satish-resume.pdf" download class="btn btn-primary" style="width: 100%;">
-        <i class="fa-solid fa-download"></i> Download Resume
-      </a>
-    </div>
   </aside>
 
   <main>
@@ -2069,12 +2038,7 @@
 
             <!-- Action Buttons -->
             <div class="hero-cta">
-              <a href="Satish-resume.pdf" download class="btn btn-secondary">
-                <i class="fa-solid fa-file-pdf" style="color: #ef4444;"></i>
-                <span>Download Resume</span>
-              </a>
-
-              <a href="#contact" class="btn btn-secondary">
+              <a href="#contact" class="btn btn-primary">
                 <i class="fa-regular fa-paper-plane"></i>
                 <span>Get In Touch</span>
               </a>
@@ -3025,22 +2989,27 @@
        1. WEB AUDIO SYNTHESIZER (Sci-Fi Ambient UI FX)
        ========================================================================== */
     let audioCtx = null;
-    let soundEnabled = false;
+    const soundEnabled = true;
 
     function initAudio() {
       if (!audioCtx) {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
         audioCtx = new AudioContext();
       }
       if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
+        audioCtx.resume().catch(() => {});
       }
     }
 
+    // Unlock Web Audio on first user interaction
+    ['pointerdown', 'keydown'].forEach((evt) => {
+      document.addEventListener(evt, initAudio, { once: true });
+    });
+
     function playTone(freq = 440, type = 'sine', duration = 0.08, vol = 0.06) {
-      if (!soundEnabled) return;
+      if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
       try {
-        initAudio();
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = type;
@@ -3056,27 +3025,9 @@
       }
     }
 
-    const audioToggleBtn = document.getElementById('audio-toggle');
-    const audioIcon = document.getElementById('audio-icon');
-
-    audioToggleBtn.addEventListener('click', () => {
-      soundEnabled = !soundEnabled;
-      if (soundEnabled) {
-        initAudio();
-        audioIcon.className = 'fa-solid fa-volume-high';
-        audioToggleBtn.style.color = 'var(--accent-emerald)';
-        audioToggleBtn.style.borderColor = 'var(--accent-emerald)';
-        playTone(600, 'sine', 0.12, 0.1);
-        setTimeout(() => playTone(850, 'sine', 0.15, 0.1), 90);
-      } else {
-        audioIcon.className = 'fa-solid fa-volume-xmark';
-        audioToggleBtn.style.color = 'var(--accent-cyan)';
-        audioToggleBtn.style.borderColor = 'rgba(255,255,255,0.12)';
-      }
-    });
-
     // Attach subtle click tones to buttons
     document.addEventListener('click', (e) => {
+      initAudio();
       if (e.target.closest('button') || e.target.closest('.btn') || e.target.closest('.nav-link') || e.target.closest('.social-btn')) {
         playTone(520, 'triangle', 0.06, 0.05);
       }
@@ -3492,8 +3443,7 @@ Available Terminal Commands:
   <span style="color:var(--accent-cyan);">certs</span>        - List verified industry certifications
   <span style="color:var(--accent-cyan);">education</span>    - View academic history & CGPA
   <span style="color:var(--accent-cyan);">experience</span>   - View virtual internships details
-  <span style="color:var(--accent-cyan);">contact</span>      - Display email, phone, location & GitHub
-  <span style="color:var(--accent-cyan);">resume</span>       - Download Satish's official PDF resume
+  <span style="color:var(--accent-cyan);">contact</span>      - Display email, phone, location, GitHub & LinkedIn
   <span style="color:var(--accent-cyan);">clear</span>        - Clear the terminal screen
       `,
       skills: `
@@ -3550,18 +3500,6 @@ Available Terminal Commands:
 
       if (cleanCmd === 'clear') {
         cliOutput.innerHTML = '';
-        return;
-      }
-
-      if (cleanCmd === 'resume') {
-        const resLine = document.createElement('div');
-        resLine.className = 'cli-output-line system';
-        resLine.innerHTML = `✓ Initiating direct download of Satish-resume.pdf...`;
-        cliOutput.appendChild(resLine);
-        const link = document.createElement('a');
-        link.href = 'Satish-resume.pdf';
-        link.download = 'Satish-resume.pdf';
-        link.click();
         return;
       }
 
