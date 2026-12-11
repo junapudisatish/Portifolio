@@ -1802,9 +1802,11 @@
       background: #0d1222;
       border: 1px solid rgba(0, 245, 160, 0.4);
       border-radius: var(--radius-lg);
-      max-width: 580px;
+      max-width: 780px;
       width: 100%;
-      padding: 34px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 32px;
       box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 40px rgba(0, 245, 160, 0.15);
       position: relative;
       transform: scale(0.95);
@@ -1861,9 +1863,31 @@
 
     .modal-desc {
       color: var(--text-muted);
-      font-size: 0.98rem;
-      line-height: 1.7;
-      margin-bottom: 26px;
+      font-size: 0.95rem;
+      line-height: 1.65;
+      margin-bottom: 20px;
+    }
+
+    .modal-cert-preview {
+      margin-bottom: 22px;
+      padding: 8px;
+      border-radius: var(--radius-md);
+      background: rgba(6, 9, 14, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: none;
+    }
+
+    .modal-cert-preview.has-image {
+      display: block;
+    }
+
+    .modal-cert-preview img {
+      width: 100%;
+      height: auto;
+      max-height: 55vh;
+      object-fit: contain;
+      display: block;
+      border-radius: calc(var(--radius-md) - 4px);
     }
 
     /* ==========================================================================
@@ -2711,7 +2735,7 @@
         <div class="cert-grid">
           
           <!-- Cert 1: Generative AI IBM -->
-          <div class="glass-panel cert-card" onclick="openCertModal('ibm-genai')">
+          <div class="glass-panel cert-card" role="button" tabindex="0" onclick="openCertModal('ibm-genai')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCertModal('ibm-genai');}">
             <div>
               <div class="cert-card-top">
                 <div class="cert-issuer-icon" style="color: #60a5fa;">
@@ -2727,12 +2751,12 @@
             </div>
             <div class="cert-footer">
               <span class="cert-date"><i class="fa-regular fa-calendar"></i> Jan 23, 2026</span>
-              <span class="cert-view-btn">View Details <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+              <span class="cert-view-btn"><i class="fa-solid fa-eye"></i> View Certificate</span>
             </div>
           </div>
 
           <!-- Cert 2: Java Developer Infosys -->
-          <div class="glass-panel cert-card" onclick="openCertModal('infosys-java')">
+          <div class="glass-panel cert-card" role="button" tabindex="0" onclick="openCertModal('infosys-java')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCertModal('infosys-java');}">
             <div>
               <div class="cert-card-top">
                 <div class="cert-issuer-icon" style="color: #f97316;">
@@ -2748,12 +2772,12 @@
             </div>
             <div class="cert-footer">
               <span class="cert-date"><i class="fa-regular fa-calendar"></i> Sep 13, 2025</span>
-              <span class="cert-view-btn">View Details <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+              <span class="cert-view-btn"><i class="fa-solid fa-eye"></i> View Certificate</span>
             </div>
           </div>
 
           <!-- Cert 3: Oracle Cloud Infrastructure -->
-          <div class="glass-panel cert-card" onclick="openCertModal('oracle-cloud')">
+          <div class="glass-panel cert-card" role="button" tabindex="0" onclick="openCertModal('oracle-cloud')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCertModal('oracle-cloud');}">
             <div>
               <div class="cert-card-top">
                 <div class="cert-issuer-icon" style="color: #ef4444;">
@@ -2769,7 +2793,7 @@
             </div>
             <div class="cert-footer">
               <span class="cert-date"><i class="fa-regular fa-calendar"></i> Sep 2, 2025</span>
-              <span class="cert-view-btn">View Details <i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+              <span class="cert-view-btn"><i class="fa-solid fa-eye"></i> View Certificate</span>
             </div>
           </div>
 
@@ -3004,7 +3028,13 @@
       <h3 class="modal-title" id="modal-title">Certification Details</h3>
       <div class="modal-issuer" id="modal-issuer">Issued by Platform</div>
       <div class="modal-desc" id="modal-desc">Detailed explanation goes here.</div>
-      <div style="display: flex; gap: 12px; justify-content: flex-end;">
+      <div class="modal-cert-preview" id="modal-cert-preview">
+        <img id="modal-cert-img" src="" alt="Certificate preview">
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap;">
+        <a id="modal-cert-open" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="display: none;">
+          <i class="fa-solid fa-up-right-from-square"></i> Open Full Image
+        </a>
         <button class="btn btn-secondary btn-sm" onclick="closeModal()">Close</button>
       </div>
     </div>
@@ -3578,25 +3608,31 @@ Available Terminal Commands:
     const modalIssuer = document.getElementById('modal-issuer');
     const modalDesc = document.getElementById('modal-desc');
     const modalIcon = document.getElementById('modal-icon');
+    const modalCertPreview = document.getElementById('modal-cert-preview');
+    const modalCertImg = document.getElementById('modal-cert-img');
+    const modalCertOpen = document.getElementById('modal-cert-open');
 
     const certDetails = {
       'ibm-genai': {
         icon: '<i class="fa-solid fa-brain"></i>',
         title: 'Generative AI in Action',
         issuer: 'IBM SkillsBuild • Issued Jan 23, 2026',
-        desc: 'This certification validates foundational and applied expertise in Generative Artificial Intelligence, including transformer architectures, natural language processing, diffusion workflows, prompt engineering frameworks, and ethical AI deployment principles.'
+        desc: 'This certification validates foundational and applied expertise in Generative Artificial Intelligence, including transformer architectures, natural language processing, diffusion workflows, prompt engineering frameworks, and ethical AI deployment principles.',
+        image: 'ibm.jpg'
       },
       'infosys-java': {
         icon: '<i class="fa-brands fa-java"></i>',
         title: 'Java Developer Certification',
         issuer: 'Infosys Springboard • Issued Sep 13, 2025',
-        desc: 'Demonstrates deep competence in Object-Oriented Programming (OOP) in Java, Collections framework, Exception handling, Multi-threading and Concurrency control, JVM memory optimization, and enterprise design patterns.'
+        desc: 'Demonstrates deep competence in Object-Oriented Programming (OOP) in Java, Collections framework, Exception handling, Multi-threading and Concurrency control, JVM memory optimization, and enterprise design patterns.',
+        image: 'java developer.jpg'
       },
       'oracle-cloud': {
         icon: '<i class="fa-solid fa-cloud"></i>',
         title: 'Oracle Cloud Infrastructure (OCI)',
         issuer: 'Oracle Corporation • Issued Sep 2, 2025',
-        desc: 'Validates core cloud architecture skills across Oracle Cloud: Virtual Cloud Networks (VCN), Compute shapes, Block and Object Storage tiers, Identity and Access Management (IAM) security policies, and high-availability design.'
+        desc: 'Validates core cloud architecture skills across Oracle Cloud: Virtual Cloud Networks (VCN), Compute shapes, Block and Object Storage tiers, Identity and Access Management (IAM) security policies, and high-availability design.',
+        image: 'Oracle Cloud Infrastructure.jpg'
       }
     };
 
@@ -3608,6 +3644,20 @@ Available Terminal Commands:
       modalTitle.textContent = data.title;
       modalIssuer.textContent = data.issuer;
       modalDesc.textContent = data.desc;
+
+      if (data.image) {
+        const imgUrl = encodeURI(data.image);
+        modalCertImg.src = imgUrl;
+        modalCertImg.alt = `${data.title} certificate`;
+        modalCertPreview.classList.add('has-image');
+        modalCertOpen.href = imgUrl;
+        modalCertOpen.style.display = 'inline-flex';
+      } else {
+        modalCertImg.removeAttribute('src');
+        modalCertPreview.classList.remove('has-image');
+        modalCertOpen.style.display = 'none';
+      }
+
       modal.classList.add('open');
       playTone(660, 'sine', 0.1, 0.08);
     }
@@ -3622,6 +3672,12 @@ Available Terminal Commands:
         closeModal();
       }
     }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('open')) {
+        closeModal();
+      }
+    });
 
     /* ==========================================================================
        13. CLIPBOARD COPY UTILITY WITH CELEBRATORY FEEDBACK
