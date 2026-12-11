@@ -3652,6 +3652,7 @@ Available Terminal Commands:
        ========================================================================== */
     async function handleContactSubmit(e) {
       e.preventDefault();
+      const form = document.getElementById('direct-contact-form');
       const name = document.getElementById('sender-name').value.trim();
       const email = document.getElementById('sender-email').value.trim();
       const subject = document.getElementById('sender-subject').value.trim();
@@ -3662,30 +3663,48 @@ Available Terminal Commands:
       feedback.className = 'form-feedback';
       feedback.textContent = '';
 
+      if (window.location.protocol === 'file:') {
+        const mailtoBody = `Name: ${name}\nEmail: ${email}\n\n${message}`;
+        const mailtoHref = `mailto:satishjonapudi09@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailtoBody)}`;
+        feedback.className = 'form-feedback error';
+        feedback.append('Direct form delivery requires http/https hosting. ');
+        const mailLink = document.createElement('a');
+        mailLink.href = mailtoHref;
+        mailLink.textContent = 'Click here to send via your email app';
+        feedback.append(mailLink, '.');
+        return;
+      }
+
       submitBtn.disabled = true;
       submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Transmitting Message...';
+
+      const formData = new FormData();
+      formData.append('name', name);
+      formData.append('email', email);
+      formData.append('_replyto', email);
+      formData.append('_subject', `[Portfolio] ${subject}`);
+      formData.append('subject', subject);
+      formData.append('message', message);
+      formData.append('_captcha', 'false');
+      formData.append('_template', 'table');
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
 
       try {
         const res = await fetch('https://formsubmit.co/ajax/satishjonapudi09@gmail.com', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
             'Accept': 'application/json'
           },
-          body: JSON.stringify({
-            name,
-            email,
-            _replyto: email,
-            _subject: `[Portfolio] ${subject}`,
-            subject,
-            message,
-            _template: 'table'
-          })
+          body: formData,
+          signal: controller.signal
         });
+        clearTimeout(timeoutId);
 
         const data = await res.json().catch(() => ({}));
         if (!res.ok || (data.success !== 'true' && data.success !== true)) {
-          throw new Error(data.message || 'Email service returned an error.');
+          throw new Error(data.message || `Mail relay returned HTTP ${res.status}.`);
         }
 
         submitBtn.innerHTML = '<i class="fa-solid fa-check"></i> Message Sent Successfully!';
@@ -3707,12 +3726,13 @@ Available Terminal Commands:
         playTone(587, 'sine', 0.1, 0.1);
         setTimeout(() => playTone(880, 'sine', 0.2, 0.1), 120);
 
-        document.getElementById('direct-contact-form').reset();
+        form.reset();
         setTimeout(() => {
           submitBtn.disabled = false;
           submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send Transmission';
         }, 4500);
       } catch (err) {
+        clearTimeout(timeoutId);
         submitBtn.disabled = false;
         submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send Transmission';
 
@@ -3721,7 +3741,10 @@ Available Terminal Commands:
 
         feedback.className = 'form-feedback error';
         feedback.textContent = '';
-        feedback.append('Could not transmit directly right now. ');
+        const reason = err.name === 'AbortError'
+          ? 'Mail relay timed out. '
+          : (err.message ? `${err.message} ` : 'Could not transmit directly right now. ');
+        feedback.append(reason);
         const mailLink = document.createElement('a');
         mailLink.href = mailtoHref;
         mailLink.textContent = 'Click here to send via your email app';
